@@ -1359,6 +1359,20 @@
       showToast('已刪除該筆持股紀錄');
     };
 
+    window.editHolding = function(id) {
+      const target = holdings.find(h => h.id === id);
+      if (!target) return;
+      const form = document.getElementById('holdingForm');
+      document.getElementById('editHoldingId').value = target.id;
+      document.getElementById('hName').value = target.name || '';
+      document.getElementById('hMarket').value = target.market || 'tw';
+      document.getElementById('hCost').value = target.cost ?? '';
+      document.getElementById('hShares').value = target.shares ?? '';
+      document.getElementById('formTitle').textContent = `編輯持股：${target.name}`;
+      form.classList.remove('hidden');
+      form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
     // ==========================================
     // 6. 事件監聽綁定
     // ==========================================
