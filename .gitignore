@@ -1,2 +1,5 @@
 # macOS 系統檔
 .DS_Store
+
+# Google clasp 登入憑證（雙重保險，正常位於 ~/.clasprc.json）
+.clasprc.json

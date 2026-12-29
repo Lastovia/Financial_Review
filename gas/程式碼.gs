@@ -49,7 +49,65 @@ function doGet(e) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// ... existing code (TODO: 補上 fetchLatestMarketNews) ...
+// ==========================================
+// 2.5 即時抓取 Google News RSS 台美股新聞
+//     回傳格式符合前端 index.html：
+//     { status: 'ok', items: [{ title, url, source, time }] }
+// ==========================================
+function fetchLatestMarketNews(market) {
+  const isUs = String(market || 'tw').toLowerCase() === 'us';
+  const query = isUs
+    ? 'US stock market OR S&P 500 OR Nasdaq OR Nvidia OR semiconductor'
+    : '台股 OR 外資 OR 加權指數 OR 半導體 OR 法人';
+  const rssUrl = isUs
+    ? `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`
+    : `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`;
+
+  try {
+    const res = UrlFetchApp.fetch(rssUrl, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) {
+      return { status: 'error', items: [], message: 'HTTP ' + res.getResponseCode() };
+    }
+
+    const doc = XmlService.parse(res.getContentText('UTF-8'));
+    const root = doc.getRootElement();
+    const channel = root.getChild('channel');
+    if (!channel) {
+      return { status: 'ok', items: [] };
+    }
+
+    const rawItems = channel.getChildren('item').slice(0, 10);
+    const items = rawItems.map(item => {
+      const fullTitle = (item.getChildText('title') || '').trim();
+      const url = (item.getChildText('link') || '#').trim();
+      const sourceEl = item.getChild('source');
+      const source = sourceEl ? sourceEl.getText().trim() : 'Google News';
+      // Google News 標題常在尾端加上 " - 來源名稱"，清掉讓卡片標題更乾淨
+      const suffix = source ? ` - ${source}` : '';
+      const title = suffix && fullTitle.endsWith(suffix)
+        ? fullTitle.slice(0, -suffix.length).trim()
+        : fullTitle;
+
+      const pubDateRaw = (item.getChildText('pubDate') || '').trim();
+      let time = '';
+      if (pubDateRaw) {
+        const d = new Date(pubDateRaw);
+        if (!isNaN(d.getTime())) {
+          time = Utilities.formatDate(d, 'Asia/Taipei', 'MM/dd HH:mm');
+        }
+      }
+
+      return { title, url, source, time };
+    });
+
+    return { status: 'ok', items };
+  } catch (err) {
+    Logger.log('Google News RSS 抓取失敗: ' + err);
+    return { status: 'error', items: [], message: String(err) };
+  }
+}
+
+
 // ==========================================
 // 3. 即時抓取 MoneyDJ 台股類股資金流向
 //    完整抓取「上市」與「上櫃」全部類股寫入「資金流向」分頁，
