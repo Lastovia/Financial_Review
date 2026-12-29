@@ -370,15 +370,17 @@ function callGeminiWithPdf(file) {
   const base64Pdf = Utilities.base64Encode(file.getBlob().getBytes());
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
 
-  const prompt = `你是一位資深台美股分析師。請閱讀這份投行/投顧報告 PDF，並嚴格只輸出 JSON 格式（不要加 markdown 標記），欄位如下：
+  const fileName = file.getName();
+  const prompt = `你是一位資深台美股分析師。請閱讀這份投行/投顧報告 PDF（檔名參考：${fileName}），並嚴格只輸出 JSON 格式（不要加 markdown 標記）。
+注意：請務必依據 PDF 內文與檔名填入真實的標的代號、機構名稱與數據，絕對不要憑空猜測或照抄格式說明。欄位如下：
   {
-    "symbol": "標的代號與名稱，如 2454 聯發科 或 NVDA",
+    "symbol": "標的代號與名稱（台股格式為「代號 名稱」，美股填英文 Ticker）",
     "market": "tw 或 us",
-    "source": "機構名稱，如 摩根士丹利 MS",
-    "rating": "買進 / 優於大盤 或 中立 / 持有 或 減碼 / 劣於大盤",
+    "source": "報告出具機構名稱",
+    "rating": "買進 / 優於大盤 或 中立 / 持有 或 減碼 / 劣於大盤 或 未評等",
     "target": 目標價純數字或 null,
     "thesis": "1-2句濃縮核心看多或看空論點",
-    "risk": "1句 If-Then 風險驗證點，例如 IF 毛利率低於 47% -> THEN 減碼"
+    "risk": "1句 If-Then 風險驗證點（格式：IF 條件 -> THEN 動作）"
   }`;
 
   const payload = {
