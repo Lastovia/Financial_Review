@@ -1,11 +1,8 @@
 // ==========================================
-// 1. 基本設定（API Key 已改由指令碼屬性讀取）
+// 1. 基本設定（API Key 與資料夾 ID 皆由指令碼屬性讀取）
 // ==========================================
-const FOLDER_ID = '1vDXZ4PaSzwoo1Pk7_XTXiU0M0tvxylSu';
+const FOLDER_ID = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
 const GEMINI_API_KEY = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-if (!GEMINI_API_KEY) {
-  throw new Error('找不到 GEMINI_API_KEY，請先至專案設定 → 指令碼屬性設定。');
-}
 
 // ==========================================
 // 2. Web App API 入口（必須放在最外層！）
@@ -271,6 +268,9 @@ function fetchMoneyDJTwFlow() {
 // 4. 掃描 Google Drive 資料夾並用 Gemini 摘要報告
 // ==========================================
 function processNewReports() {
+  if (!FOLDER_ID) {
+    throw new Error('找不到 FOLDER_ID，請先至專案設定 → 指令碼屬性設定。');
+  }
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   const folder = DriveApp.getFolderById(FOLDER_ID);
   const files = folder.getFiles();
@@ -306,6 +306,9 @@ function processNewReports() {
 // 5. 呼叫 Gemini API (gemini-3.5-flash-lite) 解析 PDF
 // ==========================================
 function callGeminiWithPdf(file) {
+  if (!GEMINI_API_KEY) {
+    throw new Error('找不到 GEMINI_API_KEY，請先至專案設定 → 指令碼屬性設定。');
+  }
   const base64Pdf = Utilities.base64Encode(file.getBlob().getBytes());
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
 
